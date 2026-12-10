@@ -99,8 +99,8 @@ int n __attribute__((noinit));
 #define RTC_CONNECTED_WAKEUP_INTERVAL_MS (55 + (n++ % 50))
 #define SERVICE_INTERVAL_MS              1000
 #else
-#define ADV_INT_MIN_SLOTS                1000
-#define ADV_INT_MAX_SLOTS                1000
+#define ADV_INT_MIN_SLOTS                1600
+#define ADV_INT_MAX_SLOTS                1600
 #define CONN_INT_MIN_SLOTS               800
 #define CONN_INT_MAX_SLOTS               800
 #define RTC_WAKEUP_INTERVAL_MS           CONFIG_SLEEP_TIME_DISCONNECTED
@@ -274,7 +274,7 @@ static uint16_t create_advertising(void)
 	gapm_le_adv_create_param_t adv_create_params = {
 		.prop = GAPM_ADV_PROP_UNDIR_CONN_MASK,
 		.disc_mode = GAPM_ADV_MODE_GEN_DISC,
-		.tx_pwr = 0,
+		.tx_pwr = -4,
 		.filter_pol = GAPM_ADV_ALLOW_SCAN_ANY_CON_ANY,
 		.prim_cfg = {
 			.adv_intv_min = ADV_INT_MIN_SLOTS,
@@ -562,16 +562,17 @@ static int app_set_run_params(void)
 	run_profile_t runp;
 	int ret;
 
-	runp.power_domains = PD_VBAT_AON_MASK | PD_SYST_MASK | PD_SSE700_AON_MASK | PD_SESS_MASK;
+	runp.power_domains = PD_VBAT_AON_MASK | PD_SYST_MASK | PD_SSE700_AON_MASK | PD_SESS_MASK |
+			      PD_DBSS_MASK;
 	runp.dcdc_voltage = 775;
 	runp.dcdc_mode = DCDC_MODE_PFM_FORCED;
 	runp.aon_clk_src = CLK_SRC_LFXO;
 	runp.run_clk_src = CLK_SRC_HFRC;
-	runp.cpu_clk_freq = CLOCK_FREQUENCY_76_8_RC_MHZ;
+	runp.cpu_clk_freq = CLOCK_FREQUENCY_38_4_RC_MHZ;
 	runp.phy_pwr_gating = 0;
 	runp.ip_clock_gating = 0;
 	runp.vdd_ioflex_3V3 = IOFLEX_LEVEL_1V8;
-	runp.scaled_clk_freq = SCALED_FREQ_RC_ACTIVE_76_8_MHZ;
+	runp.scaled_clk_freq = SCALED_FREQ_RC_ACTIVE_19_2_MHZ;
 
 	runp.memory_blocks = MRAM_MASK;
 	runp.memory_blocks |= SERAM_MEMORY_BLOCKS_IN_USE;
@@ -583,6 +584,8 @@ static int app_set_run_params(void)
 	}
 
 	ret = se_service_set_run_cfg(&runp);
+
+	*(volatile uint32_t *)0x1A010A08 = 0x4;
 
 	return ret;
 }
@@ -616,6 +619,8 @@ static void pm_notify_state_entry(enum pm_state const state)
 	const struct pm_state_info *next_state = pm_state_next_get(0);
 	uint8_t substate_id = next_state ? next_state->substate_id : 0;
 	*/
+
+	*(volatile uint32_t *)0x1A010A04 = 0x4;
 
 	switch (state) {
 	case PM_STATE_SUSPEND_TO_RAM:
